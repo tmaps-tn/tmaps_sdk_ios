@@ -1,0 +1,28 @@
+# Runs on the public GitHub repo, which only receives releases (pushed by ci/release.sh).
+# Checks each released version on macOS (free runners for public repos): Bitbucket Pipelines
+# only has Linux, where the MapLibre/UIKit/SwiftUI code is compiled out.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Test the package on an iOS simulator
+        run: |
+          DEST=$(xcrun simctl list devices available -j | python3 -c 'import sys, json
+          d = json.load(sys.stdin)["devices"]
+          print(next(x["udid"] for r, l in d.items() if "iOS" in r for x in l if x["name"].startswith("iPhone")))')
+          xcodebuild test -scheme TMaps -destination "id=$DEST"
+
+      - name: Build the sample app
+        run: |
+          xcodebuild build -project Examples/TMapsSample/TMapsSample.xcodeproj -scheme TMapsSample \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO

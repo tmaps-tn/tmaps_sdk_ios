@@ -1,0 +1,33 @@
+image: swift:6.0   # Linux: MapLibre code is compiled out (see Package.swift)
+
+definitions:
+  caches:
+    swiftpm: .build
+  steps:
+    - step: &test
+        name: Unit tests (Linux)
+        caches:
+          - swiftpm
+        script:
+          - swift test
+
+    - step: &release
+        name: Release to GitHub (tag = TMaps.version)
+        deployment: production   # GITHUB_* variables live in the Production deployment
+        clone:
+          depth: full   # GitHub needs the whole history, not a shallow clone
+        script:
+          - ./ci/release.sh
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *test
+
+  branches:
+    develop:
+      - step: *test
+
+    master:
+      - step: *test
+      - step: *release
